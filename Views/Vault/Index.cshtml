@@ -1,0 +1,108 @@
+
+@model IEnumerable<SecurePasswordVault.Models.VaultCredential>
+
+<h2>My Password Vault</h2>
+
+<form asp-controller="Account"
+      asp-action="Logout"
+      method="post"
+      style="display:inline;">
+    <button type="submit" class="btn btn-danger mb-3">
+        Logout
+    </button>
+</form>
+
+<a asp-controller="Vault"
+   asp-action="Create"
+   class="btn btn-primary mb-3">
+    Add New Credential
+</a>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Website</th>
+            <th>URL</th>
+            <th>Username</th>
+            <th>Password</th>
+            <th>Created At</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.WebsiteName</td>
+                <td>@item.WebsiteUrl</td>
+                <td>@item.Username</td>
+
+                <td>
+                    <span id="password-@item.Id">********</span>
+
+                    <button type="button"
+                            class="btn btn-secondary btn-sm"
+                            onclick="togglePassword(@item.Id)">
+                        Show
+                    </button>
+                </td>
+
+                <td>@item.CreatedAt</td>
+
+                <td>
+                    <a asp-controller="Vault"
+                       asp-action="Edit"
+                       asp-route-id="@item.Id"
+                       class="btn btn-primary btn-sm">
+                        Edit
+                    </a>
+
+                    <form asp-controller="Vault"
+                          asp-action="Delete"
+                          asp-route-id="@item.Id"
+                          method="post"
+                          style="display:inline;"
+                          onsubmit="return confirm('Are you sure you want to delete this credential?');">
+
+                        <button type="submit" class="btn btn-danger btn-sm">
+                            Delete
+                        </button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<script>
+    async function togglePassword(id) {
+        const passwordElement =
+            document.getElementById("password-" + id);
+
+        const button = passwordElement.nextElementSibling;
+
+        if (button.innerText === "Hide") {
+            passwordElement.innerText = "********";
+            button.innerText = "Show";
+            return;
+        }
+
+        try {
+            const response = await fetch(`/Vault/RevealPassword/${id}`);
+
+            if (!response.ok) {
+                alert("Unable to retrieve password.");
+                return;
+            }
+
+            const data = await response.json();
+
+            passwordElement.innerText = data.password;
+            button.innerText = "Hide";
+        }
+        catch {
+            alert("Something went wrong.");
+        }
+    }
+</script>
